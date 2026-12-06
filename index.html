@@ -2,266 +2,734 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Apnoe Trainer</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"> 
-<meta name="apple-mobile-web-app-title" content="Tier-Lexikon">
-<link rel="icon" type="image/png" href="punkt.png">
-<link rel="apple-touch-icon" href="punkt.png">
+    <meta name="theme-color" content="#121212">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Apnoe Trainer">
+    <link rel="icon" type="image/png" href="punkt.png">
+    <link rel="apple-touch-icon" href="punkt.png">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial Black', sans-serif; }
-        body { background-color: #121212; color: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; }
-        h1 { font-size: 2rem; margin-bottom: 20px; color: #aaaaaa; }
-        .setup-container { background-color: #1e1e1e; padding: 25px; border-radius: 15px; width: 100%; max-width: 400px; }
-        .input-group { margin-bottom: 20px; }
-        label { display: block; font-size: 1.2rem; margin-bottom: 10px; color: #dddddd; }
-        .time-inputs { display: flex; gap: 10px; justify-content: center; }
-        input { width: 80px; padding: 12px; font-size: 1.5rem; background-color: #2a2a2a; border: 2px solid #444444; color: #fff; border-radius: 8px; text-align: center; }
-        button { width: 100%; padding: 18px; font-size: 1.5rem; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; }
-        .btn-start { background-color: #00cc66; color: #000000; }
-        .btn-stop { background-color: #ff3333; color: #ffffff; margin-top: 20px; width: 100%; max-width: 400px; }
-        .timer-container { display: none; width: 100%; max-width: 500px; }
-        
-        .status-box { font-size: 2.2rem; text-transform: uppercase; margin-bottom: 10px; padding: 15px; border-radius: 10px; font-weight: 900; word-wrap: break-word; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            font-weight: 800;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100dvh;
+            padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+            text-align: center;
+            transition: background-color 0.4s ease;
+        }
+        body.phase-bereit { background-color: #0d2217; }
+        body.phase-halten { background-color: #2a1010; }
+        body.phase-atmen  { background-color: #0e1c2e; }
+        body.phase-pause  { background-color: #1c1c1c; }
+
+        h1 { font-size: 1.6rem; letter-spacing: 1px; margin-bottom: 18px; color: #aaaaaa; }
+        h2 { font-size: 1rem; color: #888; margin: 18px 0 8px; font-weight: 700; }
+
+        .card { background-color: #1e1e1e; padding: 22px; border-radius: 16px; width: 100%; max-width: 420px; }
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+        .row label { font-size: 1rem; color: #dddddd; text-align: left; flex: 1; }
+        .row .hint { display: block; font-size: 0.75rem; color: #777; font-weight: 600; }
+        .time-inputs { display: flex; align-items: center; gap: 6px; }
+        .time-inputs span { font-size: 1.4rem; color: #888; }
+
+        input[type=number] {
+            width: 76px; padding: 10px 6px; font-size: 1.3rem; font-weight: 800;
+            background-color: #2a2a2a; border: 2px solid #444; color: #fff;
+            border-radius: 8px; text-align: center; font-family: inherit;
+        }
+        input[type=number]:focus { outline: none; border-color: #00cc66; }
+
+        .toggles { display: flex; gap: 10px; margin: 14px 0 4px; }
+        .toggle {
+            flex: 1; padding: 12px; border-radius: 10px; background: #2a2a2a; border: 2px solid #444;
+            color: #999; font-size: 1rem; cursor: pointer; user-select: none; font-weight: 800;
+        }
+        .toggle.on { border-color: #00cc66; color: #00cc66; }
+
+        button {
+            width: 100%; padding: 18px; font-size: 1.4rem; font-weight: 800; border: none;
+            border-radius: 12px; cursor: pointer; font-family: inherit;
+        }
+        button:active { transform: scale(0.98); }
+        .btn-start { background-color: #00cc66; color: #000; margin-top: 14px; }
+        .btn-pause { background-color: #f0b400; color: #000; }
+        .btn-stop  { background-color: #ff3333; color: #fff; }
+        .btn-ghost { background-color: #2a2a2a; color: #ddd; font-size: 1rem; padding: 12px; }
+
+        .summary { font-size: 1.1rem; color: #bbb; margin-top: 10px; }
+        .error { color: #ff6666; font-size: 0.9rem; min-height: 1.2em; margin-top: 8px; font-weight: 700; }
+
+        details { text-align: left; margin-top: 6px; }
+        summary { cursor: pointer; color: #888; font-size: 0.95rem; padding: 6px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+        th, td { padding: 5px 4px; text-align: center; border-bottom: 1px solid #2c2c2c; }
+        th { color: #777; font-weight: 700; font-size: 0.8rem; }
+        td.h { color: #ff6b6b; }
+        td.p { color: #5fb0ff; }
+
+        .safety { font-size: 0.75rem; color: #666; font-weight: 600; margin-top: 14px; line-height: 1.4; }
+
+        /* Timer-Ansicht */
+        .view { display: none; width: 100%; max-width: 500px; }
+        .view.active { display: block; }
+
+        .status-box { font-size: clamp(1.8rem, 9vw, 2.6rem); text-transform: uppercase; padding: 12px; border-radius: 12px; word-wrap: break-word; }
         .status-bereit { color: #00cc66; }
-        .status-atmen { color: #3399ff; }
-        .status-halten { color: #ff3333; }
-        
-        .zeit-anzeige { font-size: 6.5rem; font-weight: 900; margin: 20px 0; letter-spacing: 2px; }
-        .info-anzeige { font-size: 1.8rem; color: #bbbbbb; margin-bottom: 10px; }
-        .next-info { font-size: 1.2rem; color: #777777; }
+        .status-atmen  { color: #3399ff; }
+        .status-halten { color: #ff4040; }
+        .status-pause  { color: #f0b400; }
+
+        .zeit-anzeige {
+            font-size: clamp(4.5rem, 24vw, 7.5rem); font-weight: 900; margin: 10px 0;
+            letter-spacing: 2px; font-variant-numeric: tabular-nums; line-height: 1.1;
+        }
+        .info-anzeige { font-size: 1.5rem; color: #bbb; margin-bottom: 10px; }
+        .small { font-size: 1.1rem; color: #888; margin-bottom: 12px; }
+        .next-info { font-size: 1.1rem; color: #777; margin-bottom: 18px; }
+
+        .bar { width: 100%; height: 10px; background: #2a2a2a; border-radius: 6px; overflow: hidden; margin: 6px 0 16px; }
+        .bar > div { height: 100%; width: 0; background: #888; transition: width 0.25s linear; }
+        .phase-halten .bar > div { background: #ff4040; }
+        .phase-atmen .bar > div { background: #3399ff; }
+        .phase-bereit .bar > div { background: #00cc66; }
+
+        .btn-row { display: flex; gap: 12px; }
+        .btn-row button { flex: 1; }
+
+        .card { position: relative; }
+        .gear-btn { position: absolute; top: 14px; right: 14px; width: 46px; height: 46px; padding: 0; font-size: 1.6rem; line-height: 1; background: #2a2a2a; color: #ddd; border-radius: 12px; }
+        #setupView h1 { padding: 0 52px; }
+        .plus-btn { background-color: #1f3d2c; color: #00cc66; font-size: 1.05rem; padding: 12px; margin: -2px 0 10px; border: 2px solid #00cc66; }
+        .suggest { font-size: 0.9rem; color: #aaa; background: #252525; border-radius: 10px; padding: 10px; margin-bottom: 12px; line-height: 1.4; }
+        .suggest b { color: #00cc66; }
+        .suggest button { margin-top: 8px; padding: 10px; font-size: 1rem; background: #00cc66; color: #000; }
+        .hist-date { color: #bbb; text-align: left; }
+        .hist-clear { margin-top: 10px; }
+        .done-icon { font-size: 4rem; margin-bottom: 10px; }
+        .done-title { font-size: 2rem; color: #00cc66; margin-bottom: 10px; }
     </style>
 </head>
 <body>
-    <!-- START-EINSTELLUNGEN -->
-    <div id="setupView" class="setup-container">
+
+    <!-- STARTBILDSCHIRM -->
+    <div id="setupView" class="view active card">
+        <button class="gear-btn" id="menuBtn" aria-label="Einstellungen öffnen">&#9881;</button>
         <h1>APNOE TRAINING</h1>
-        <div class="input-group">
-            <label>Luftanhalte-Zeit (Min : Sek)</label>
+
+        <div class="row">
+            <label>Luftanhalte-Zeit<span class="hint">Minuten : Sekunden</span></label>
             <div class="time-inputs">
-                <input type="number" id="holdMin" value="1" min="0" max="10" oninput="berechneGesamtzeitAnzeige()">
-                <input type="number" id="holdSec" value="10" min="0" max="59" oninput="berechneGesamtzeitAnzeige()">
+                <input type="number" id="holdMin" inputmode="numeric" min="0" max="20">
+                <span>:</span>
+                <input type="number" id="holdSec" inputmode="numeric" min="0" max="59">
             </div>
         </div>
-        <!-- Gesamtdauer-Vorschau auf dem Startbildschirm -->
-        <div id="totalDurationDisplay" class="info-anzeige" style="margin-bottom: 20px; font-size: 1.3rem;">Gesamtdauer: --:--</div>
-        <button class="btn-start" onclick="starteTraining()">TRAINING STARTEN</button>
+        <button class="plus-btn" id="plusBtn">+10 Sek. steigern</button>
+        <div id="suggestBox" class="suggest" style="display:none;"></div>
+
+        <div id="totalDurationDisplay" class="summary">Gesamtdauer: --:--</div>
+        <div id="errorText" class="error"></div>
+
+        <details>
+            <summary>Ablauf anzeigen</summary>
+            <table>
+                <thead><tr><th>Runde</th><th>Halten</th><th>Pause</th></tr></thead>
+                <tbody id="planBody"></tbody>
+            </table>
+        </details>
+
+        <details id="historyDetails">
+            <summary id="historySummary">Verlauf</summary>
+            <table>
+                <thead><tr><th>Datum</th><th>Halten</th><th>Runden</th></tr></thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+            <button class="btn-ghost hist-clear" id="clearHistoryBtn">Verlauf löschen</button>
+        </details>
+
+        <button class="btn-start" id="startBtn">TRAINING STARTEN</button>
+
+        <p class="safety">Nur sitzend oder liegend an Land trainieren, niemals im oder am Wasser, beim Autofahren oder allein in der Badewanne. Bei Schwindel oder Unwohlsein sofort normal atmen.</p>
+    </div>
+
+    <!-- MENÜ / EINSTELLUNGEN -->
+    <div id="settingsView" class="view card">
+        <h1>EINSTELLUNGEN</h1>
+
+        <div class="row">
+            <label>Runden</label>
+            <input type="number" id="rounds" inputmode="numeric" min="1" max="20">
+        </div>
+        <div class="row">
+            <label>Erste Pause<span class="hint">Sekunden</span></label>
+            <input type="number" id="pauseStart" inputmode="numeric" min="5" max="300">
+        </div>
+        <div class="row">
+            <label>Pause pro Runde kürzer um<span class="hint">Sekunden</span></label>
+            <input type="number" id="pauseStep" inputmode="numeric" min="0" max="60">
+        </div>
+        <div class="row">
+            <label>Kürzeste Pause<span class="hint">Sekunden</span></label>
+            <input type="number" id="pauseMin" inputmode="numeric" min="5" max="300">
+        </div>
+
+        <h2>Signale</h2>
+        <div class="toggles">
+            <div class="toggle" id="soundToggle" role="button" tabindex="0">Ton</div>
+            <div class="toggle" id="vibrateToggle" role="button" tabindex="0">Vibration</div>
+        </div>
+
+        <div id="settingsSummary" class="summary">Gesamtdauer: --:--</div>
+        <div id="errorTextSettings" class="error"></div>
+
+        <button class="btn-start" id="settingsDoneBtn">FERTIG</button>
+        <button class="btn-ghost" id="resetBtn" style="margin-top:10px;">Auf Standardwerte zurücksetzen</button>
     </div>
 
     <!-- AKTIVES TRAINING -->
-    <div id="timerView" class="timer-container">
-        <div id="statusText" class="status-box">BEREITMACHEN</div>
+    <div id="timerView" class="view">
+        <div id="statusText" class="status-box status-bereit">BEREITMACHEN</div>
         <div id="timeDisplay" class="zeit-anzeige">00:05</div>
+        <div class="bar"><div id="phaseBar"></div></div>
         <div id="roundDisplay" class="info-anzeige">Vorbereitung</div>
-        <!-- Anzeige für die verbleibende Gesamtzeit des Trainings -->
-        <div id="remainingTrainingTime" class="info-anzeige" style="font-size: 1.3rem; margin-bottom: 15px; color: #888888;">Verbleibende Gesamtzeit: --:--</div>
+        <div id="remainingTrainingTime" class="small">Verbleibende Gesamtzeit: --:--</div>
         <div id="nextDisplay" class="next-info">Danach: Luft anhalten</div>
-        <button class="btn-stop" onclick="stoppeTraining()">TRAINING STOPPEN</button>
+        <div class="btn-row">
+            <button class="btn-pause" id="pauseBtn">PAUSE</button>
+            <button class="btn-stop" id="stopBtn">STOPP</button>
+        </div>
+    </div>
+
+    <!-- FERTIG -->
+    <div id="doneView" class="view card">
+        <div class="done-icon">🏁</div>
+        <div class="done-title">Training beendet!</div>
+        <div id="doneSummary" class="summary" style="margin-bottom:20px;"></div>
+        <button class="btn-start" id="nextPlusBtn">NÄCHSTES MAL 10 SEK. LÄNGER</button>
+        <button class="btn-ghost" id="backBtn" style="margin-top:10px;">ZURÜCK</button>
     </div>
 
     <script>
-        let audioCtx = null;
-        
-        function initAudio() {
-            if (!audioCtx) { 
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
-            }
-            if (audioCtx.state === 'suspended') { 
-                audioCtx.resume(); 
-            }
-        }
-        
-        function piepe(frequenz, dauer) {
+    (function () {
+        'use strict';
+
+        const $ = (id) => document.getElementById(id);
+        const PREP_SECONDS = 5;
+        const STORAGE_KEY = 'apnoeTrainerSettings.v2';
+        const DEFAULTS = { min: 1, sec: 10, rounds: 7, pauseStart: 60, pauseStep: 10, pauseMin: 10, sound: true, vibrate: true };
+
+        // ---------- Einstellungen ----------
+        let settings = loadSettings();
+
+        function loadSettings() {
             try {
-                initAudio();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain); 
-                gain.connect(audioCtx.destination);
-                osc.type = 'sine'; 
-                osc.frequency.value = frequenz;
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-                osc.start(); 
-                setTimeout(() => osc.stop(), dauer);
-            } catch (e) { 
-                console.log("Audio Fehler:", e); 
-            }
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return Object.assign({}, DEFAULTS, JSON.parse(raw));
+            } catch (e) { /* Speicher nicht verfügbar */ }
+            return Object.assign({}, DEFAULTS);
         }
 
-        function signalisiereSekunde(sekundenRest) {
-            if (sekundenRest === 3 || sekundenRest === 2 || sekundenRest === 1) {
-                piepe(800, 150); 
-                if (navigator.vibrate) { navigator.vibrate(100); }
-            } 
-            else if (sekundenRest === 0) {
-                piepe(1200, 600); 
-                if (navigator.vibrate) { navigator.vibrate(500); }
-            }
+        function saveSettings() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) { /* ignorieren */ }
         }
 
-        let intervalId = null;
-        let rundenDefinition = [];
-        let aktuellePhaseIndex = 0;
-        let verbleibendeSekunden = 0;
-        let verbleibendeGesamtZeitSekunden = 0;
-
-        function getPausenZeit(rundenIndex) {
-            if (rundenIndex === 0) return 60;
-            if (rundenIndex === 1) return 50;
-            if (rundenIndex === 2) return 40;
-            if (rundenIndex === 3) return 30;
-            if (rundenIndex === 4) return 20; // Pause nach Runde 5
-            return 10;                        // Pause nach Runde 6
+        function num(id, fallback) {
+            const v = parseInt($(id).value, 10);
+            return Number.isFinite(v) ? v : fallback;
         }
 
-        // Hilfsfunktion zur Formatierung von Sekunden in MM:SS
-        function formatiereZeit(sekunden) {
-            const m = Math.floor(sekunden / 60);
-            const s = sekunden % 60;
-            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        function readInputs() {
+            settings.min = Math.max(0, num('holdMin', 0));
+            settings.sec = Math.max(0, num('holdSec', 0));
+            settings.rounds = num('rounds', 0);
+            settings.pauseStart = num('pauseStart', 0);
+            settings.pauseStep = Math.max(0, num('pauseStep', 0));
+            settings.pauseMin = num('pauseMin', 0);
         }
 
-        // Berechnet die Gesamtdauer des Trainings basierend auf den Inputs
-        function berechneGesamteTrainingsSekunden() {
-            const holdMin = parseInt(document.getElementById('holdMin').value) || 0;
-            const holdSec = parseInt(document.getElementById('holdSec').value) || 0;
-            const haltezitGesamt = (holdMin * 60) + holdSec;
-            
-            if (haltezitGesamt <= 0) return 0;
-
-            let gesamt = 5; // 5 Sek. Vorbereitung
-            for (let i = 0; i < 7; i++) {
-                gesamt += haltezitGesamt; // 7x Halten
-                if (i < 6) {
-                    gesamt += getPausenZeit(i); // 6x Pause
-                }
-            }
-            return gesamt;
+        function writeInputs() {
+            $('holdMin').value = settings.min;
+            $('holdSec').value = settings.sec;
+            $('rounds').value = settings.rounds;
+            $('pauseStart').value = settings.pauseStart;
+            $('pauseStep').value = settings.pauseStep;
+            $('pauseMin').value = settings.pauseMin;
+            $('soundToggle').classList.toggle('on', settings.sound);
+            $('vibrateToggle').classList.toggle('on', settings.vibrate);
         }
 
-        // Aktualisiert die Anzeige auf dem Startbildschirm
-        function berechneGesamtzeitAnzeige() {
-            const sekunden = berechneGesamteTrainingsSekunden();
-            const display = document.getElementById('totalDurationDisplay');
-            if (sekunden > 0) {
-                display.innerText = `Gesamtdauer: ${formatiereZeit(sekunden)}`;
-            } else {
-                display.innerText = "Gesamtdauer: --:--";
-            }
+        function validate() {
+            const hold = settings.min * 60 + settings.sec;
+            if (hold < 5) return 'Die Haltezeit muss mindestens 5 Sekunden betragen.';
+            if (hold > 20 * 60) return 'Die Haltezeit darf höchstens 20 Minuten betragen.';
+            if (settings.rounds < 1 || settings.rounds > 20) return 'Runden: bitte 1 bis 20 eingeben.';
+            if (settings.pauseStart < 5 || settings.pauseMin < 5) return 'Pausen müssen mindestens 5 Sekunden lang sein.';
+            if (settings.pauseMin > settings.pauseStart) return 'Die kürzeste Pause darf nicht länger als die erste Pause sein.';
+            return '';
         }
 
-        function starteTraining() {
-            initAudio();
-            
-            const holdMin = parseInt(document.getElementById('holdMin').value) || 0;
-            const holdSec = parseInt(document.getElementById('holdSec').value) || 0;
-            const haltezitGesamt = (holdMin * 60) + holdSec;
-            
-            if (haltezitGesamt <= 0) {
-                alert("Bitte eine gültige Zeit eingeben.");
+        // ---------- Verlauf ----------
+        const HISTORY_KEY = 'apnoeTrainerHistory.v1';
+        const STEP_SECONDS = 10;
+        let history = loadHistory();
+
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) { return []; }
+        }
+
+        function saveHistory() {
+            try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) { /* ignorieren */ }
+        }
+
+        function datumText(iso) {
+            const d = new Date(iso);
+            return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
+                + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function holdSeconds() { return settings.min * 60 + settings.sec; }
+
+        function setHold(total) {
+            total = Math.min(20 * 60, Math.max(5, total));
+            settings.min = Math.floor(total / 60);
+            settings.sec = total % 60;
+            $('holdMin').value = settings.min;
+            $('holdSec').value = settings.sec;
+        }
+
+        function renderHistory() {
+            const body = $('historyBody');
+            body.innerHTML = '';
+            history.slice().reverse().forEach((h) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td class="hist-date">' + datumText(h.date) + '</td><td class="h">' + fmt(h.hold)
+                    + '</td><td>' + h.rounds + '</td>';
+                body.appendChild(tr);
+            });
+            $('historySummary').textContent = 'Verlauf (' + history.length + ' Training' + (history.length === 1 ? '' : 's') + ')';
+            $('clearHistoryBtn').style.display = history.length ? 'block' : 'none';
+            updateSuggestion();
+        }
+
+        // Ziel fuer heute: letztes Training + 10 Sek. (ohne Verlauf: aktuelle Einstellung + 10 Sek.)
+        function naechstesZiel() {
+            if (history.length) return history[history.length - 1].hold + STEP_SECONDS;
+            return holdSeconds() + STEP_SECONDS;
+        }
+
+        function updateSuggestion() {
+            const box = $('suggestBox');
+            const btn = $('plusBtn');
+            if (!history.length) {
+                box.style.display = 'none';
+                btn.textContent = '+10 Sek. steigern';
                 return;
             }
-
-            rundenDefinition = [];
-            
-            // 5 Sekunden Vorbereitungsphase
-            rundenDefinition.push({ typ: 'bereit', dauer: 5, runde: 0 });
-
-            // Schleife läuft für alle 7 Intervalle
-            for (let i = 0; i < 7; i++) {
-                // Luftanhalten für die aktuelle Runde
-                rundenDefinition.push({ typ: 'halten', dauer: haltezitGesamt, runde: i + 1 });
-                
-                // Pause anhängen – außer nach der absolut letzten Runde (Runde 7)
-                if (i < 6) {
-                    rundenDefinition.push({ typ: 'atmen', dauer: getPausenZeit(i), runde: i + 1 });
-                }
-            }
-            
-            // Berechne die anfängliche verbleibende Gesamtzeit
-            verbleibendeGesamtZeitSekunden = berechneGesamteTrainingsSekunden();
-            document.getElementById('remainingTrainingTime').innerText = `Verbleibende Gesamtzeit: ${formatiereZeit(verbleibendeGesamtZeitSekunden)}`;
-
-            document.getElementById('setupView').style.display = 'none';
-            document.getElementById('timerView').style.display = 'block';
-            
-            aktuellePhaseIndex = 0; 
-            ladePhase();
-            
-            if (intervalId) clearInterval(intervalId);
-            intervalId = setInterval(tick, 1000);
+            const last = history[history.length - 1];
+            const ziel = naechstesZiel();
+            box.style.display = 'block';
+            box.innerHTML = 'Letztes Training: <b>' + fmt(last.hold) + '</b><br>' + datumText(last.date);
+            btn.textContent = holdSeconds() === ziel
+                ? 'Eingestellt: ' + fmt(ziel) + ' (10 Sek. länger als zuletzt)'
+                : '10 Sek. länger als zuletzt: ' + fmt(ziel);
         }
 
-        function ladePhase() {
-            if (aktuellePhaseIndex >= rundenDefinition.length) { 
-                stoppeTraining(); 
-                alert("Training beendet!"); 
-                return; 
-            }
-            
-            const phase = rundenDefinition[aktuellePhaseIndex];
-            verbleibendeSekunden = phase.dauer;
-            const statusText = document.getElementById('statusText');
-            const nextDisplay = document.getElementById('nextDisplay');
-            
-            if (phase.typ === 'bereit') {
-                statusText.innerText = "BEREITMACHEN";
-                statusText.className = "status-box status-bereit";
-                document.getElementById('roundDisplay').innerText = "Vorbereitung";
-                nextDisplay.innerText = "Danach: Luft anhalten";
-            } else if (phase.typ === 'halten') { 
-                statusText.innerText = "HALTEN"; 
-                statusText.className = "status-box status-halten"; 
-                document.getElementById('roundDisplay').innerText = `Runde: ${phase.runde} / 7`;
-                
-                if (phase.runde < 7) {
-                    nextDisplay.innerText = `Danach Pause: ${getPausenZeit(phase.runde - 1)} Sek.`;
-                } else {
-                    nextDisplay.innerText = "Danach: Training zu Ende";
+        function addHistoryEntry() {
+            history.push({ date: new Date().toISOString(), hold: holdSeconds(), rounds: settings.rounds });
+            if (history.length > 365) history = history.slice(-365);
+            saveHistory();
+        }
+
+        // ---------- Ablaufplan ----------
+        function pauseFor(roundIndex) {
+            return Math.max(settings.pauseMin, settings.pauseStart - roundIndex * settings.pauseStep);
+        }
+
+        function buildPlan() {
+            const hold = settings.min * 60 + settings.sec;
+            const plan = [{ typ: 'bereit', dauer: PREP_SECONDS, runde: 0 }];
+            for (let i = 0; i < settings.rounds; i++) {
+                plan.push({ typ: 'halten', dauer: hold, runde: i + 1 });
+                if (i < settings.rounds - 1) {
+                    plan.push({ typ: 'atmen', dauer: pauseFor(i), runde: i + 1 });
                 }
-            } else { 
-                statusText.innerText = "ATMEN"; 
-                statusText.className = "status-box status-atmen"; 
-                document.getElementById('roundDisplay').innerText = `Pause nach Runde: ${phase.runde} / 7`;
-                nextDisplay.innerText = "Danach wieder Luft anhalten";
             }
-            
-            document.getElementById('timeDisplay').innerText = formatiereZeit(verbleibendeSekunden);
-                    }
-            
-                    function tick() {
-            if (verbleibendeSekunden > 0) {
-                verbleibendeSekunden--;
-                if (verbleibendeGesamtZeitSekunden > 0) {
-                    verbleibendeGesamtZeitSekunden--;
+            return plan;
+        }
+
+        function totalSeconds(plan) {
+            return plan.reduce((sum, p) => sum + p.dauer, 0);
+        }
+
+        function fmt(sekunden) {
+            sekunden = Math.max(0, Math.round(sekunden));
+            const m = Math.floor(sekunden / 60);
+            const s = sekunden % 60;
+            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+
+        function refreshSetup() {
+            readInputs();
+            const err = validate();
+            $('errorText').textContent = err;
+            $('errorTextSettings').textContent = err;
+            const body = $('planBody');
+            body.innerHTML = '';
+            updateSuggestion();
+            if (err) {
+                $('totalDurationDisplay').textContent = $('settingsSummary').textContent = 'Gesamtdauer: --:--';
+                return;
+            }
+            const plan = buildPlan();
+            $('totalDurationDisplay').textContent = $('settingsSummary').textContent = 'Gesamtdauer: ' + fmt(totalSeconds(plan)) + ' (' + settings.rounds + ' Runden)';
+            const hold = settings.min * 60 + settings.sec;
+            for (let i = 0; i < settings.rounds; i++) {
+                const tr = document.createElement('tr');
+                const pause = i < settings.rounds - 1 ? fmt(pauseFor(i)) : 'Ende';
+                tr.innerHTML = '<td>' + (i + 1) + '</td><td class="h">' + fmt(hold) + '</td><td class="p">' + pause + '</td>';
+                body.appendChild(tr);
+            }
+            saveSettings();
+        }
+
+        // ---------- Audio und Vibration ----------
+        let audioCtx = null;
+
+        function initAudio() {
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
                 }
-                
-                document.getElementById('timeDisplay').innerText = formatiereZeit(verbleibendeSekunden);
-                document.getElementById('remainingTrainingTime').innerText = `Verbleibende Gesamtzeit: ${formatiereZeit(verbleibendeGesamtZeitSekunden)}`;
-                
-                signalisiereSekunde(verbleibendeSekunden);
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) { console.log('Audio Fehler:', e); }
+        }
+
+        function piepe(frequenz, dauerMs) {
+            if (!settings.sound || !audioCtx) return;
+            try {
+                const t0 = audioCtx.currentTime;
+                const t1 = t0 + dauerMs / 1000;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = frequenz;
+                // Sanftes Ein- und Ausblenden verhindert Knacken
+                gain.gain.setValueAtTime(0.0001, t0);
+                gain.gain.linearRampToValueAtTime(0.25, t0 + 0.02);
+                gain.gain.setValueAtTime(0.25, Math.max(t0 + 0.02, t1 - 0.04));
+                gain.gain.linearRampToValueAtTime(0.0001, t1);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t0);
+                osc.stop(t1 + 0.02);
+            } catch (e) { console.log('Audio Fehler:', e); }
+        }
+
+        function vibriere(muster) {
+            if (settings.vibrate && navigator.vibrate) navigator.vibrate(muster);
+        }
+
+        function signalCountdown() {
+            piepe(800, 150);
+            vibriere(100);
+        }
+
+        // Beim Phasenwechsel: hoher Ton = Luft anhalten, tiefer Ton = atmen
+        function signalPhasenwechsel(typ) {
+            if (typ === 'atmen') {
+                piepe(600, 600);
+                vibriere([300, 100, 300]);
             } else {
-                aktuellePhaseIndex++;
-                ladePhase();
+                piepe(1200, 600);
+                vibriere(500);
             }
-                    }
-            
-                    function stoppeTraining() {
-            if (intervalId) {
-                clearInterval(intervalId);
-                intervalId = null;
+        }
+
+        function signalEnde() {
+            piepe(1000, 250);
+            setTimeout(() => piepe(1200, 250), 330);
+            setTimeout(() => piepe(1500, 500), 660);
+            vibriere([200, 100, 200, 100, 400]);
+        }
+
+        // ---------- Bildschirm wach halten ----------
+        let wakeLock = null;
+
+        async function haltWachAn() {
+            try {
+                if ('wakeLock' in navigator && !wakeLock) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', () => { wakeLock = null; });
+                }
+            } catch (e) { wakeLock = null; }
+        }
+
+        function haltWachAus() {
+            try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignorieren */ }
+            wakeLock = null;
+        }
+
+        // ---------- Training ----------
+        let plan = [];
+        let nachSummen = [];        // Restdauer aller Phasen nach Phase i
+        let idx = 0;
+        let phaseEnde = 0;          // Zeitstempel (ms), wann die aktuelle Phase endet
+        let pausiert = false;
+        let pausierterRest = 0;
+        let timerId = null;
+        let letzteSek = null;
+        let laeuft = false;
+
+        function zeigeView(name) {
+            ['setupView', 'settingsView', 'timerView', 'doneView'].forEach((id) => {
+                $(id).classList.toggle('active', id === name);
+            });
+        }
+
+        function setzePhasenKlasse(klasse) {
+            document.body.className = klasse ? 'phase-' + klasse : '';
+        }
+
+        function startTraining() {
+            readInputs();
+            const err = validate();
+            if (err) { $('errorText').textContent = err; return; }
+            saveSettings();
+            initAudio();
+
+            plan = buildPlan();
+            nachSummen = new Array(plan.length).fill(0);
+            for (let i = plan.length - 2; i >= 0; i--) {
+                nachSummen[i] = nachSummen[i + 1] + plan[i + 1].dauer;
             }
-            document.getElementById('timerView').style.display = 'none';
-            document.getElementById('setupView').style.display = 'block';
-            berechneGesamtzeitAnzeige();
-                    }
-            
-                    // Initialisiert die Zeitanzeige beim ersten Laden der Seite
-                    window.onload = function() {
-            berechneGesamtzeitAnzeige();
-                    };
-                </script>
-            </body>
-            </html>
-            
+
+            idx = 0;
+            pausiert = false;
+            laeuft = true;
+            phaseEnde = Date.now() + plan[0].dauer * 1000;
+            $('pauseBtn').textContent = 'PAUSE';
+            resetStopBtn();
+
+            zeigeView('timerView');
+            betretePhase(false);
+            haltWachAn();
+
+            if (timerId) clearInterval(timerId);
+            timerId = setInterval(tick, 200);
+            tick();
+        }
+
+        function betretePhase(mitSignal) {
+            const phase = plan[idx];
+            const status = $('statusText');
+            const next = $('nextDisplay');
+            letzteSek = null;
+
+            setzePhasenKlasse(phase.typ);
+
+            if (phase.typ === 'bereit') {
+                status.textContent = 'BEREITMACHEN';
+                status.className = 'status-box status-bereit';
+                $('roundDisplay').textContent = 'Vorbereitung';
+                next.textContent = 'Danach: Luft anhalten';
+            } else if (phase.typ === 'halten') {
+                status.textContent = 'HALTEN';
+                status.className = 'status-box status-halten';
+                $('roundDisplay').textContent = 'Runde ' + phase.runde + ' / ' + settings.rounds;
+                next.textContent = phase.runde < settings.rounds
+                    ? 'Danach Pause: ' + pauseFor(phase.runde - 1) + ' Sek.'
+                    : 'Danach: Training zu Ende';
+            } else {
+                status.textContent = 'ATMEN';
+                status.className = 'status-box status-atmen';
+                $('roundDisplay').textContent = 'Pause nach Runde ' + phase.runde + ' / ' + settings.rounds;
+                next.textContent = 'Danach wieder Luft anhalten';
+            }
+
+            if (mitSignal) signalPhasenwechsel(phase.typ);
+        }
+
+        function tick() {
+            if (!laeuft || pausiert) return;
+            const jetzt = Date.now();
+
+            // Phasenwechsel, auch wenn der Tab zwischenzeitlich eingefroren war
+            let gewechselt = false;
+            while (jetzt >= phaseEnde) {
+                idx++;
+                if (idx >= plan.length) { beendeTraining(); return; }
+                phaseEnde += plan[idx].dauer * 1000;
+                gewechselt = true;
+            }
+            if (gewechselt) betretePhase(true);
+
+            const restMs = phaseEnde - jetzt;
+            const sek = Math.ceil(restMs / 1000);
+            if (sek !== letzteSek) {
+                letzteSek = sek;
+                $('timeDisplay').textContent = fmt(sek);
+                $('remainingTrainingTime').textContent = 'Verbleibende Gesamtzeit: ' + fmt(sek + nachSummen[idx]);
+                document.title = $('statusText').textContent + ' ' + fmt(sek);
+                if (sek >= 1 && sek <= 3 && !gewechselt) signalCountdown();
+            }
+            const dauerMs = plan[idx].dauer * 1000;
+            $('phaseBar').style.width = Math.min(100, ((dauerMs - restMs) / dauerMs) * 100) + '%';
+        }
+
+        function togglePause() {
+            if (!laeuft) return;
+            if (!pausiert) {
+                pausiert = true;
+                pausierterRest = Math.max(0, phaseEnde - Date.now());
+                $('pauseBtn').textContent = 'WEITER';
+                $('statusText').textContent = 'PAUSIERT';
+                $('statusText').className = 'status-box status-pause';
+                setzePhasenKlasse('pause');
+            } else {
+                pausiert = false;
+                phaseEnde = Date.now() + pausierterRest;
+                $('pauseBtn').textContent = 'PAUSE';
+                const typ = plan[idx].typ;
+                $('statusText').textContent = typ === 'halten' ? 'HALTEN' : typ === 'atmen' ? 'ATMEN' : 'BEREITMACHEN';
+                $('statusText').className = 'status-box status-' + typ;
+                setzePhasenKlasse(typ);
+                letzteSek = null;
+                haltWachAn();
+                tick();
+            }
+        }
+
+        function aufraeumen() {
+            laeuft = false;
+            pausiert = false;
+            if (timerId) { clearInterval(timerId); timerId = null; }
+            haltWachAus();
+            setzePhasenKlasse('');
+            document.title = 'Apnoe Trainer';
+            if (navigator.vibrate) navigator.vibrate(0);
+        }
+
+        // Zweistufiges Stoppen ohne Browser-Dialog (confirm() wird in manchen Browsern/Web-Apps blockiert)
+        let stopTimer = null;
+        function resetStopBtn() {
+            if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+            $('stopBtn').textContent = 'STOPP';
+        }
+        function stoppeTraining() {
+            if (!stopTimer) {
+                $('stopBtn').textContent = 'NOCHMAL TIPPEN';
+                stopTimer = setTimeout(resetStopBtn, 3000);
+                return;
+            }
+            resetStopBtn();
+            aufraeumen();
+            zeigeView('setupView');
+            refreshSetup();
+        }
+
+        function beendeTraining() {
+            const gesamt = totalSeconds(plan);
+            aufraeumen();
+            addHistoryEntry();
+            renderHistory();
+            signalEnde();
+            $('doneSummary').textContent = settings.rounds + ' Runden in ' + fmt(gesamt) + ' geschafft.';
+            zeigeView('doneView');
+        }
+
+        // ---------- Events ----------
+        ['holdMin', 'holdSec', 'rounds', 'pauseStart', 'pauseStep', 'pauseMin'].forEach((id) => {
+            $(id).addEventListener('input', refreshSetup);
+            $(id).addEventListener('focus', (e) => e.target.select());
+        });
+
+        function bindToggle(id, key) {
+            const el = $(id);
+            const toggle = () => {
+                settings[key] = !settings[key];
+                el.classList.toggle('on', settings[key]);
+                saveSettings();
+                if (key === 'sound' && settings.sound) { initAudio(); piepe(800, 150); }
+                if (key === 'vibrate' && settings.vibrate) vibriere(100);
+            };
+            el.addEventListener('click', toggle);
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+            });
+        }
+        bindToggle('soundToggle', 'sound');
+        bindToggle('vibrateToggle', 'vibrate');
+
+        $('menuBtn').addEventListener('click', () => { zeigeView('settingsView'); });
+        $('settingsDoneBtn').addEventListener('click', () => { zeigeView('setupView'); refreshSetup(); });
+        $('startBtn').addEventListener('click', startTraining);
+        $('pauseBtn').addEventListener('click', togglePause);
+        $('stopBtn').addEventListener('click', stoppeTraining);
+        $('backBtn').addEventListener('click', () => { zeigeView('setupView'); refreshSetup(); });
+        $('plusBtn').addEventListener('click', () => {
+            readInputs();
+            setHold(naechstesZiel());
+            refreshSetup();
+        });
+        $('nextPlusBtn').addEventListener('click', () => {
+            setHold(naechstesZiel());
+            zeigeView('setupView');
+            refreshSetup();
+        });
+        let clearTimer = null;
+        $('clearHistoryBtn').addEventListener('click', () => {
+            const btn = $('clearHistoryBtn');
+            if (!clearTimer) {
+                btn.textContent = 'Nochmal tippen zum Löschen';
+                clearTimer = setTimeout(() => { clearTimer = null; btn.textContent = 'Verlauf löschen'; }, 3000);
+                return;
+            }
+            clearTimeout(clearTimer); clearTimer = null;
+            btn.textContent = 'Verlauf löschen';
+            history = [];
+            saveHistory();
+            renderHistory();
+        });
+        $('resetBtn').addEventListener('click', () => {
+            settings = Object.assign({}, DEFAULTS);
+            writeInputs();
+            refreshSetup();
+        });
+
+        // Leertaste = Pause/Weiter
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && laeuft) { e.preventDefault(); togglePause(); }
+        });
+
+        // Nach Rückkehr in den Tab: Bildschirmsperre erneut anfordern, Anzeige sofort aktualisieren
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && laeuft && !pausiert) {
+                haltWachAn();
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                tick();
+            }
+        });
+
+        writeInputs();
+        refreshSetup();
+        renderHistory();
+    })();
+    </script>
+</body>
+</html>
